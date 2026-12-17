@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rent Collector</title>
+<style>
+  :root{
+    --bg:#f4f5ea;
+    --card:#fcfcf6;
+    --ink:#2b331e;
+    --mute:#6c7556;
+    --line:#d6dcba;
+    --olive:#627029;
+    --olive-dark:#4e5a20;
+    --soft:#e7ecd0;
+    --warn-bg:#f7eed9;
+    --warn-ink:#7a5a18;
+    --danger:#a23a2c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.5 "Inter","Helvetica Neue",Arial,sans-serif;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+
+  /* ---------- Brand & Header ---------- */
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-dot{
+    width:11px;height:11px;border-radius:50%;
+    background:var(--olive);
+    box-shadow:0 0 0 3px var(--soft);
+    flex-shrink:0;
+  }
+  header{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card);
+    flex-wrap:wrap;
+  }
+  header h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em;color:var(--olive-dark)}
+  .header-right{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:13px;flex-wrap:wrap}
+  .sync-pill{
+    font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;
+    background:var(--soft);color:var(--olive-dark);
+  }
+
+  /* ---------- Google Sign-In Screen ---------- */
+  #login{
+    max-width:400px;margin:14vh auto;text-align:center;
+    background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:32px 28px;
+    box-shadow:0 10px 28px rgba(43,51,30,.06);
+  }
+  #login .brand{justify-content:center;margin-bottom:10px}
+  #login h1{font-size:22px;font-weight:700;margin:0;color:var(--olive-dark)}
+  #login p{color:var(--mute);margin:0 0 22px;font-size:14px}
+  .g-signin-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;padding:11px 16px;border-radius:8px;
+    background:#fff;color:#2b331e;border:1px solid var(--line);
+    font-weight:600;cursor:pointer;
+    box-shadow:0 1px 2px rgba(0,0,0,.05);
+    transition:background .15s,border-color .15s,box-shadow .15s;
+  }
+  .g-signin-btn:hover{
+    background:var(--bg);border-color:var(--olive);
+    box-shadow:0 2px 6px rgba(43,51,30,.08);
+  }
+  .g-icon{width:18px;height:18px;flex-shrink:0}
+  .note{font-size:12.5px;color:var(--danger);margin:12px 0 0;min-height:18px}
+  .login-links{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+
+  /* ---------- Layout ---------- */
+  main{
+    display:grid;grid-template-columns:335px 1fr;gap:24px;
+    padding:24px;max-width:1380px;margin:0 auto;
+  }
+  @media(max-width:940px){main{grid-template-columns:1fr;padding:16px}}
+
+  .panel{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:16px;margin-bottom:16px;
+  }
+  .panel h2{font-size:14px;font-weight:700;margin:0 0 12px;color:var(--olive-dark)}
+  label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}
+  input,select,textarea{
+    width:100%;padding:8px 10px;border:1px solid var(--line);
+    border-radius:6px;background:#fff;
+  }
+  input:focus,select:focus,textarea:focus,button:focus-visible{
+    outline:2px solid var(--olive);outline-offset:1px;
+  }
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  button{
+    border:1px solid var(--olive);background:var(--olive);color:#fff;
+    padding:7px 14px;border-radius:6px;cursor:pointer;
+    transition:background .15s,border-color .15s;
+  }
+  button:hover{background:var(--olive-dark);border-color:var(--olive-dark)}
+  button:disabled{opacity:.6;cursor:wait}
+  button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  button.ghost:hover{border-color:var(--olive);background:var(--soft)}
+  button.lnk{
+    background:none;border:0;color:var(--olive-dark);padding:0;
+    font-weight:600;text-decoration:underline;cursor:pointer;font-size:13px;
+  }
+  button.lnk:hover{background:none;border:0;color:var(--ink)}
+  .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
+  /* ---------- Sidebar Tenants & Settings ---------- */
+  .tenant{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:9px 0;border-top:1px solid var(--line);
+  }
+  .tenant:first-of-type{border-top:0}
+  small{color:var(--mute);display:block;font-size:12px}
+  .tenant-btns{display:flex;gap:4px;flex-shrink:0}
+  .tenant button{padding:3px 9px;font-size:12px}
+  .empty{color:var(--mute);font-size:13px;margin:0}
+  .live-total{
+    margin-top:10px;padding:7px 10px;border-radius:6px;
+    background:var(--soft);color:var(--olive-dark);
+    font-size:13px;font-weight:600;display:flex;justify-content:space-between;
+  }
+  details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--olive-dark)}
+  .sig-slider-wrap{margin-top:8px}
+  .sig-slider-head{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+  .sig-slider-wrap input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--olive)}
+
+  /* ---------- Year Wrapper & 12 Month Tabs ---------- */
+  .year-shell{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:10px;padding:14px 16px;margin-bottom:16px;
+  }
+  .year-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px;
+  }
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{
+    background:var(--bg);color:var(--ink);border:1px solid var(--line);
+    padding:6px 11px;text-align:center;line-height:1.2;border-radius:6px;font-size:13px;
+  }
+  .tab small{font-size:10px;margin-top:2px}
+  .tab:hover{border-color:var(--olive);background:var(--soft)}
+  .tab.on{background:var(--olive);border-color:var(--olive);color:#fff}
+  .tab.on small{color:#e7ecd0}
+  .tab.done{border-color:var(--olive)}
+  .years .tab{padding:5px 14px;font-weight:700}
+  .year-status{
+    font-size:12px;background:var(--soft);padding:4px 10px;
+    border-radius:99px;font-weight:600;color:var(--olive-dark);
+  }
+  .months-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
+  @media(max-width:640px){.months-grid{grid-template-columns:repeat(4,1fr)}}
+  .year-all-btn{width:100%;font-weight:600}
+
+  /* ---------- Monthly / Yearly View ---------- */
+  .sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .sum b{font-size:23px;color:var(--olive-dark)}
+  .bar{height:7px;background:var(--soft);border-radius:99px;margin:8px 0 12px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--olive);transition:width .2s}
+
+  .mtools{
+    display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap;
+    padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:4px;
+  }
+  .mtools-left{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+  .mtools-right{display:flex;gap:6px;flex-wrap:wrap}
+  .mtools label{margin:0}
+  .mtools input[type=date]{width:auto}
+  .mtools .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);padding-bottom:6px}
+  .mtools .chk input{width:auto}
+
+  .filters{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}
+  .pill{
+    padding:4px 11px;font-size:12px;border-radius:99px;
+    background:var(--bg);color:var(--ink);border:1px solid var(--line);
+  }
+  .pill.on{background:var(--olive);color:#fff;border-color:var(--olive)}
+
+  .trow{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap;
+  }
+  .trow:first-of-type{border-top:0}
+  .tr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .chg-box{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .chg-field{display:flex;flex-direction:column}
+  .chg-field span{font-size:10px;color:var(--mute);line-height:1.1;margin-bottom:2px}
+  .chg-field input{width:88px;padding:5px 7px;font-size:13px}
+  .chg-total{
+    font-size:13px;font-weight:700;color:var(--olive-dark);
+    padding:0 4px;white-space:nowrap;
+  }
+  .badge{
+    background:var(--soft);color:var(--olive-dark);
+    font-weight:700;font-size:12px;padding:3px 10px;border-radius:99px;
+  }
+  .badge.unpaid{background:var(--warn-bg);color:var(--warn-ink)}
+
+  .scroll{overflow-x:auto}
+  table.mx{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  .mx th,.mx td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .mx th:first-child,.mx td:first-child{text-align:left}
+  .mx td.no{color:#b3b896}
+  .mx td.ok{font-weight:600}
+  .mx tfoot td{font-weight:700;border-top:2px solid var(--olive);border-bottom:0}
+
+  .toolbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin:20px 0 14px;flex-wrap:wrap;gap:10px;
+  }
+  .toolbar h2{font-size:15px;font-weight:700;margin:0;color:var(--olive-dark)}
+  .toolbar span{color:var(--mute);font-size:13px;margin-left:8px;font-weight:400}
+
+  /* =========================================================
+     RECEIPT SHEETS: A4, 2x2 A6 CLASSIC LEDGER (STRICT B&W)
+     ========================================================= */
+  .sheets-wrap{overflow-x:auto;padding-bottom:12px}
+  .sheets{zoom:.64}
+  @media(max-width:640px){.sheets{zoom:.44}}
+
+  .sheet{
+    width:210mm;height:297mm;background:#fff;color:#000;
+    margin:0 auto 24px;
+    display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148.5mm 148.5mm;
+    box-shadow:0 2px 12px rgba(0,0,0,.08),0 0 0 1px var(--line);
+    break-after:page;overflow:hidden;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .slot{
+    width:105mm;height:148.5mm;padding:5.5mm;
+    position:relative;background:#fff;color:#000;
+  }
+  .slot::before{
+    content:"";position:absolute;inset:2.2mm;
+    border:.2mm dashed #999;pointer-events:none;
+  }
+
+  .slot-tools{
+    position:absolute;top:3.2mm;right:3.2mm;z-index:3;
+    display:flex;gap:3px;
+  }
+  .slot-btn{
+    padding:1px 6px;font-size:11px;line-height:1.4;
+    background:#fff;color:#333;border:1px solid #999;border-radius:4px;
+  }
+  .slot-btn:hover{background:#000;color:#fff;border-color:#000}
+
+  /* Classic Ledger Outer Frame + Corner Brackets */
+  .rc{
+    height:100%;display:flex;flex-direction:column;
+    background:#fff;color:#000;
+    font-family:"Helvetica Neue",Arial,sans-serif;
+    font-size:8.6pt;line-height:1.32;
+    border:.55mm solid #000;padding:1.1mm;position:relative;
+  }
+  .rc-inner{
+    height:100%;display:flex;flex-direction:column;
+    border:.2mm solid #000;padding:3.2mm 3.6mm 2.4mm;
+    position:relative;
+  }
+  .rc-inner::before,.rc-inner::after{
+    content:"";position:absolute;width:3.2mm;height:3.2mm;pointer-events:none;
+  }
+  .rc-inner::before{top:.8mm;left:.8mm;border-top:.45mm solid #000;border-left:.45mm solid #000}
+  .rc-inner::after{bottom:.8mm;right:.8mm;border-bottom:.45mm solid #000;border-right:.45mm solid #000}
+
+  .rc .top{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;
+    padding-bottom:2.4mm;border-bottom:.45mm solid #000;
+  }
+  .rc .b{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:11.5pt;font-weight:700;letter-spacing:-.01em;
+    color:#000;line-height:1.18;max-width:54mm;
+  }
+  .rc .meta-box{
+    border:.25mm solid #000;padding:1.1mm 2mm;
+    font-size:7.4pt;line-height:1.4;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .rc .meta-box div{display:flex;justify-content:space-between;gap:2.5mm}
+  .rc .meta-box span{color:#333}
+  .rc .meta-box b{color:#000;font-weight:700}
+
+  .rc .title-block{text-align:center;margin:2.8mm 0 2.6mm}
+  .rc h3{
+    display:inline-block;margin:0 0 1.5mm;padding:0 3.5mm .9mm;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:12.5pt;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:#000;
+    border-bottom:.75mm double #000;line-height:1.05;
+  }
+  .rc .own{font-size:8pt;color:#111;line-height:1.38}
+  .rc .own b{color:#000;font-weight:700}
+
+  /* Tenant / Flat / Month Info Rows (single solid lines, symmetric spacing) */
+  .rc .ledger-lines{margin:0}
+  .rc .lrow{
+    display:flex;justify-content:space-between;align-items:baseline;gap:3mm;
+    padding:1.5mm 0;border-bottom:.2mm solid #bbb;font-size:8.3pt;
+  }
+  .rc .lrow:last-child{border-bottom:0}
+  .rc .lrow span{color:#333;white-space:nowrap}
+  .rc .lrow b{color:#000;font-weight:700;text-align:right}
+
+  /* Particulars / Amount Table */
+  .rc table.charges{
+    width:100%;border-collapse:collapse;font-size:8.3pt;
+    border-top:.4mm solid #000;border-bottom:.4mm solid #000;
+  }
+  .rc table.charges th{
+    background:#f2f2f2;border-bottom:.3mm solid #000;
+    padding:1.4mm 2mm;font-size:7.3pt;text-transform:uppercase;
+    letter-spacing:.06em;text-align:left;color:#000;
+  }
+  .rc table.charges th:last-child{text-align:right}
+  .rc table.charges td{
+    padding:1.5mm 2mm;border-bottom:.2mm solid #bbb;color:#000;
+  }
+  .rc table.charges td:last-child{
+    text-align:right;font-weight:600;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .rc table.charges tr.total-row td{
+    background:#ededed;border-top:.4mm solid #000;border-bottom:.85mm double #000;
+    padding:1.9mm 2mm;font-weight:700;color:#000;
+  }
+  .rc table.charges tr.total-row td:first-child{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:8.8pt;letter-spacing:.02em;
+  }
+  .rc table.charges tr.total-row td:last-child{
+    font-size:11.5pt;font-weight:700;
+  }
+
+  .rc .words{
+    font-size:7.5pt;color:#111;margin-top:1.8mm;
+    font-style:italic;line-height:1.3;
+  }
+  .rc .words b{font-style:normal;font-weight:700;color:#000}
+
+  /* Right-aligned Landlord Signature strictly above the black line */
+  .rc .sig{
+    margin-top:auto;padding-top:2mm;
+    display:flex;justify-content:flex-end;align-items:flex-end;
+  }
+  .rc .sg{
+    min-width:50mm;text-align:center;font-size:7.4pt;color:#222;
+  }
+  .rc .sg-box{
+    display:flex;align-items:flex-end;justify-content:center;
+    padding-bottom:1.5mm;min-height:12mm;
+  }
+  .rc .sg-box img{
+    display:block;
+    height:var(--sig-h,18mm);
+    max-width:54mm;
+    width:auto;
+    object-fit:contain;
+    filter:grayscale(100%) contrast(1.25);
+    mix-blend-mode:multiply;
+  }
+  .rc .sg-empty{height:12mm}
+  .rc .sg .ln{border-top:.35mm solid #000;padding-top:1mm}
+  .rc .sg b{display:block;color:#000;font-size:8.3pt}
+
+  /* Dedicated Footer Strip for Property Address */
+  .rc .foot-addr{
+    margin:2mm -3.6mm -2.4mm;padding:1.5mm 3mm;
+    border-top:.3mm solid #000;background:#f3f3f3;
+    font-size:7.2pt;color:#111;text-align:center;font-weight:600;
+  }
+
+  /* ---------- Modals & Toast ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(43,51,30,.45);
+    display:flex;align-items:center;justify-content:center;
+    padding:16px;z-index:100;
+  }
+  .modal-backdrop[hidden]{display:none}
+  .modal{
+    background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:20px;width:100%;max-width:440px;
+    box-shadow:0 16px 40px rgba(0,0,0,.18);
+  }
+  .modal h3{margin:0 0 8px;font-size:16px;color:var(--olive-dark)}
+  .modal p{margin:0 0 12px;font-size:13.5px;color:var(--mute)}
+  .modal textarea{font-family:monospace;font-size:12px;resize:vertical}
+
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;
+    font-size:13px;font-weight:500;z-index:120;
+    box-shadow:0 6px 20px rgba(0,0,0,.22);
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .toast.show{opacity:1}
+
+  /* ---------- Print Rules ---------- */
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:#fff}
+    header,.side,.toolbar,.slot-tools,#login,#nav,.modal-backdrop,.toast{display:none!important}
+    main{display:block;padding:0;max-width:none}
+    .sheets-wrap{overflow:visible;padding:0}
+    .sheets{zoom:1!important}
+    .sheet{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .slot::before{border-color:#bbb}
+  }
+</style>
+</head>
+<body>
+
+<!-- Google Sign-In Screen (Shown until signed in) -->
+<div id="login">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <h1>Rent Collector</h1>
+  </div>
+  <p>Sign in with Google to save your tenants, monthly rent, and receipts under your account ID.</p>
+  <button type="button" class="g-signin-btn" id="gbtn">
+    <svg class="g-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.8-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/>
+      <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/>
+      <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c1-2.9 3.6-4.9 6.8-4.9z"/>
+    </svg>
+    Sign in with Google
+  </button>
+  <p class="note" id="lerr"></p>
+  <div class="login-links">
+    <button type="button" class="lnk" id="edit-fb-cfg">Configure Firebase</button>
+  </div>
+</div>
+
+<!-- Main Application (Shown only after Google Sign-In) -->
+<div id="app" hidden>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>Rent Collector</h1>
+    </div>
+    <div class="header-right">
+      <span class="sync-pill" id="sync-status" hidden></span>
+      <span id="who"></span>
+      <button class="ghost" id="sign-out" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar -->
+    <div class="side">
+      <div class="panel">
+        <h2>Tenants</h2>
+        <div id="tlist"></div>
+        <form id="tform" style="margin-top:12px">
+          <input type="hidden" id="t-id">
+          <label for="t-name">Tenant name</label>
+          <input id="t-name" placeholder="e.g. Rahim Uddin" required>
+          <label for="t-unit">Flat / unit</label>
+          <input id="t-unit" placeholder="e.g. Flat 3A">
+          <div class="row">
+            <div>
+              <label for="t-base">Base rent</label>
+              <input id="t-base" type="number" min="0" step="any" placeholder="15000" required>
+            </div>
+            <div>
+              <label for="t-service">Service charge</label>
+              <input id="t-service" type="number" min="0" step="any" value="0">
+            </div>
+          </div>
+          <div class="live-total">
+            <span>Total monthly rent</span>
+            <span id="t-total-preview">৳ 0</span>
+          </div>
+          <div class="actions">
+            <button type="submit">Save tenant</button>
+            <button type="button" class="ghost" id="t-clear">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <details class="panel" open>
+        <summary>Landlord &amp; building</summary>
+        <label for="s-name">Building name</label>
+        <input id="s-name" placeholder="Green View Apartment">
+        <label for="s-owner">Landlord name</label>
+        <input id="s-owner" placeholder="Full name">
+        <div class="row">
+          <div>
+            <label for="s-phone">Phone no.</label>
+            <input id="s-phone" placeholder="017XXXXXXXX">
+          </div>
+          <div>
+            <label for="s-cur">Currency</label>
+            <input id="s-cur" placeholder="৳">
+          </div>
+        </div>
+        <label for="s-addr">House address</label>
+        <input id="s-addr" placeholder="House 12, Road 5, Uttara, Dhaka">
+
+        <label for="s-sigf">Signature (PNG or photo on white paper)</label>
+        <input type="file" id="s-sigf" accept="image/*">
+        <div id="s-sigp" style="margin-top:6px"></div>
+        <div class="sig-slider-wrap" id="s-sig-ctrl" hidden>
+          <div class="sig-slider-head">
+            <span>Signature size</span>
+            <strong id="s-sig-val">18 mm</strong>
+          </div>
+          <input type="range" id="s-sig-size" min="10" max="28" step="1" value="18">
+        </div>
+        <button type="button" class="ghost" id="s-sigx" style="margin-top:6px" hidden>Remove signature</button>
+        <div class="actions">
+          <button type="button" id="s-save">Save details</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Main Tracker & Printable Sheet -->
+    <div>
+      <div id="nav">
+        <div class="year-shell">
+          <div class="year-bar">
+            <div class="tabs years" id="years"></div>
+            <div class="year-status" id="ystatus"></div>
+          </div>
+          <div class="months-grid" id="months"></div>
+          <button type="button" class="tab year-all-btn" id="yall"></button>
+        </div>
+        <div class="panel" id="view"></div>
+      </div>
+
+      <div class="toolbar">
+        <h2>Receipts to print<span id="count"></span></h2>
+        <div class="actions" style="margin:0">
+          <button type="button" class="ghost" id="clear">Clear sheet</button>
+          <button type="button" id="print">Print (4 per A4)</button>
+        </div>
+      </div>
+
+      <div class="sheets-wrap">
+        <div class="sheets" id="sheets"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-backdrop" id="confirm-modal" hidden>
+  <div class="modal">
+    <h3>Please confirm</h3>
+    <p id="confirm-msg"></p>
+    <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="ghost" id="confirm-no">Cancel</button>
+      <button type="button" id="confirm-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase Setup Modal -->
+<div class="modal-backdrop" id="fb-modal" hidden>
+  <div class="modal">
+    <h3>Connect Firebase</h3>
+    <p>Paste your <code>firebaseConfig</code> snippet from Firebase Console, or fill in the 4 fields below.</p>
+    <label for="fb-paste">Quick paste (optional)</label>
+    <textarea id="fb-paste" rows="3" placeholder="const firebaseConfig = { apiKey: &quot;...&quot;, authDomain: &quot;...&quot;, projectId: &quot;...&quot;, appId: &quot;...&quot; };"></textarea>
+    <div class="row">
+      <div><label for="fb-api">API Key</label><input id="fb-api" placeholder="AIzaSy..."></div>
+      <div><label for="fb-proj">Project ID</label><input id="fb-proj" placeholder="my-rent-app"></div>
+    </div>
+    <div class="row">
+      <div><label for="fb-auth">Auth Domain</label><input id="fb-auth" placeholder="my-rent-app.firebaseapp.com"></div>
+      <div><label for="fb-app">App ID</label><input id="fb-app" placeholder="1:12345:web:abcde"></div>
+    </div>
+    <p class="note" id="fb-err" style="margin-top:8px"></p>
+    <div class="actions" style="justify-content:space-between">
+      <button type="button" class="ghost" id="fb-clear" hidden>Remove saved</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button type="button" class="ghost" id="fb-cancel">Cancel</button>
+        <button type="button" id="fb-save">Save &amp; Sign in</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  /* =========================================================
+     1. Paste your Firebase web config here to connect Google
+        Sign-In & Firestore storage under each user's ID.
+     ========================================================= */
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const pad = n => String(n).padStart(2, "0");
+  const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  const now = new Date();
+
+  const FB_CONFIG_KEY = "rc_v5_fbconfig";
+
+  let activeConfig = null;
+  let fbBooted = false;
+  let uid = null;
+  let db = null;
+  let fbAuth = null;
+
+  let sig = "";
+  let sigSize = 18;
+  let tenants = [];
+  let settings = {};
+  let pay = {};
+  let drafts = {};
+  let queue = [];
+  let year = now.getFullYear();
+  let view = pad(now.getMonth() + 1);
+  let filter = "all";
+  let payDate = now.toISOString().slice(0, 10);
+  let autoRc = true;
+  const addedYears = new Set([now.getFullYear()]);
+  const draftTimers = {};
+  const loadedScripts = {};
+
+  const keyOf = (tid, mk) => tid + "_" + mk;
+  const parseKey = k => {
+    const i = k.lastIndexOf("_");
+    return { tid: k.slice(0, i), mk: k.slice(i + 1) };
+  };
+  const cur = () => settings.cur || "৳";
+
+  /* ---------- Safe Storage Helpers (Firebase Config only) ---------- */
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function safeRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function isValidConfig(cfg) {
+    return Boolean(
+      cfg &&
+      cfg.apiKey && !String(cfg.apiKey).startsWith("YOUR") &&
+      cfg.authDomain && !String(cfg.authDomain).startsWith("YOUR") &&
+      cfg.projectId && !String(cfg.projectId).startsWith("YOUR") &&
+      cfg.appId && !String(cfg.appId).startsWith("YOUR")
+    );
+  }
+
+  function resolveFirebaseConfig() {
+    if (isValidConfig(firebaseConfig)) return firebaseConfig;
+    try {
+      const saved = JSON.parse(safeGet(FB_CONFIG_KEY) || "null");
+      if (isValidConfig(saved)) return saved;
+    } catch (e) {}
+    return null;
+  }
+
+  function parseFirebaseSnippet(text) {
+    const out = {};
+    ["apiKey", "authDomain", "projectId", "appId"].forEach(k => {
+      const m = text.match(new RegExp(k + "\\s*:\\s*[\"']([^\"']+)[\"']"));
+      if (m) out[k] = m[1].trim();
+    });
+    return out;
+  }
+
+  /* ---------- Dynamic Script Loader ---------- */
+  function loadScript(src) {
+    if (!loadedScripts[src]) {
+      loadedScripts[src] = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.onload = resolve;
+        s.onerror = () => {
+          delete loadedScripts[src];
+          reject(new Error("Failed to load " + src));
+        };
+        document.head.appendChild(s);
+      });
+    }
+    return loadedScripts[src];
+  }
+
+  /* ---------- Toast & Confirm Modal ---------- */
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function askConfirm(msg) {
+    return new Promise(resolve => {
+      $("confirm-msg").textContent = msg;
+      $("confirm-modal").hidden = false;
+      const done = val => {
+        $("confirm-modal").hidden = true;
+        $("confirm-yes").onclick = null;
+        $("confirm-no").onclick = null;
+        resolve(val);
+      };
+      $("confirm-yes").onclick = () => done(true);
+      $("confirm-no").onclick = () => done(false);
+    });
+  }
+
+  function setSyncStatus(text) {
+    const el = $("sync-status");
+    if (!el) return;
+    el.hidden = !text;
+    el.textContent = text;
+  }
+
+  /* ---------- Firestore Storage Layer (Saved under users/{uid}) ---------- */
+  const userDoc = () => db.collection("users").doc(uid);
+  const userCol = name => userDoc().collection(name);
+
+  const store = {
+    async load() {
+      if (!uid || !db) return;
+      setSyncStatus("Loading...");
+      const [ts, ps, ds, doc] = await Promise.all([
+        userCol("tenants").get(),
+        userCol("payments").get(),
+        userCol("drafts").get(),
+        userDoc().get()
+      ]);
+      tenants = ts.docs.map(d => normalizeTenant({ id: d.id, ...d.data() }));
+      pay = {};
+      ps.docs.forEach(d => { pay[d.id] = d.data(); });
+      drafts = {};
+      ds.docs.forEach(d => { drafts[d.id] = d.data(); });
+      settings = (doc.exists && doc.data().settings) || {};
+      setSyncStatus("Cloud synced");
+    },
+
+    async saveSettings() {
+      if (!uid || !db) return;
+      setSyncStatus("Saving...");
+      await userDoc().set({ settings }, { merge: true });
+      setSyncStatus("Cloud synced");
+    },
+
+    async saveTenant(t) {
+      if (!uid || !db) return;
+      setSyncStatus("Saving...");
+      const clean = normalizeTenant(t);
+      const { id, ...data } = clean;
+      if (id) {
+        await userCol("tenants").doc(id).set(data);
+      } else {
+        clean.id = (await userCol("tenants").add(data)).id;
+      }
+      const idx = tenants.findIndex(x => x.id === clean.id);
+      if (idx >= 0) tenants[idx] = clean;
+      else tenants.push(clean);
+      setSyncStatus("Cloud synced");
+    },
+
+    async delTenant(id) {
+      if (!uid || !db) return;
+      tenants = tenants.filter(t => t.id !== id);
+      const payKeys = Object.keys(pay).filter(k => pay[k].tid === id);
+      payKeys.forEach(k => delete pay[k]);
+      const draftKeys = Object.keys(drafts).filter(k => parseKey(k).tid === id);
+      draftKeys.forEach(k => delete drafts[k]);
+      queue = queue.filter(k => parseKey(k).tid !== id);
+
+      setSyncStatus("Saving...");
+      await Promise.all([
+        userCol("tenants").doc(id).delete(),
+        ...payKeys.map(k => userCol("payments").doc(k).delete()),
+        ...draftKeys.map(k => userCol("drafts").doc(k).delete())
+      ]);
+      setSyncStatus("Cloud synced");
+    },
+
+    async savePay(k, p) {
+      if (!uid || !db) return;
+      pay[k] = p;
+      const hadDraft = Boolean(drafts[k]);
+      delete drafts[k];
+      if (draftTimers[k]) {
+        clearTimeout(draftTimers[k]);
+        delete draftTimers[k];
+      }
+      setSyncStatus("Saving...");
+      const ops = [userCol("payments").doc(k).set(p)];
+      if (hadDraft) ops.push(userCol("drafts").doc(k).delete());
+      await Promise.all(ops);
+      setSyncStatus("Cloud synced");
+    },
+
+    async delPay(k) {
+      if (!uid || !db) return;
+      delete pay[k];
+      queue = queue.filter(x => x !== k);
+      setSyncStatus("Saving...");
+      await userCol("payments").doc(k).delete();
+      setSyncStatus("Cloud synced");
+    },
+
+    saveDraft(k, d) {
+      if (!uid || !db) return;
+      drafts[k] = d;
+      setSyncStatus("Saving...");
+      clearTimeout(draftTimers[k]);
+      draftTimers[k] = setTimeout(async () => {
+        try {
+          if (drafts[k]) await userCol("drafts").doc(k).set(drafts[k]);
+          setSyncStatus("Cloud synced");
+        } catch (err) {
+          setSyncStatus("Sync error");
+        }
+      }, 450);
+    }
+  };
+
+  /* ---------- Normalization & Formatting Helpers ---------- */
+  function normalizeTenant(t) {
+    const baseRent = num(t.baseRent !== undefined ? t.baseRent : t.rent);
+    const serviceCharge = num(t.serviceCharge);
+    return {
+      id: t.id,
+      name: String(t.name || "").trim(),
+      unit: String(t.unit || "").trim(),
+      baseRent,
+      serviceCharge
+    };
+  }
+
+  const tenantTotal = t => num(t.baseRent) + num(t.serviceCharge);
+  const payBreakdown = p => {
+    const b = num(p.baseRent !== undefined ? p.baseRent : p.amount);
+    const s = num(p.serviceCharge);
+    return { baseRent: b, serviceCharge: s, total: b + s };
+  };
+  const fmtMonth = m => {
+    const [y, mo] = m.split("-");
+    return new Date(Number(y), Number(mo) - 1, 1).toLocaleString("en-GB", { month: "long", year: "numeric" });
+  };
+  const fmtDate = d => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  const fmtNum = n => Number(n || 0).toLocaleString("en-US");
+
+  const ONES = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const TENS = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const two = x => x < 20 ? ONES[x] : TENS[Math.floor(x / 10)] + (x % 10 ? "-" + ONES[x % 10] : "");
+  const three = x => (x >= 100 ? ONES[Math.floor(x / 100)] + " Hundred" + (x % 100 ? " " : "") : "") + (x % 100 ? two(x % 100) : "");
+  function words(n) {
+    n = Math.floor(Number(n) || 0);
+    if (!n) return "Zero";
+    const parts = [
+      [Math.floor(n / 1e7), "Crore"],
+      [Math.floor((n % 1e7) / 1e5), "Lakh"],
+      [Math.floor((n % 1e5) / 1e3), "Thousand"],
+      [n % 1e3, ""]
+    ];
+    return parts.filter(p => p[0]).map(p => three(p[0]) + (p[1] ? " " + p[1] : "")).join(" ");
+  }
+
+  const paidCount = mk => tenants.filter(t => pay[keyOf(t.id, mk)]).length;
+
+  /* ---------- Settings & Auto-Trimmed Signature ---------- */
+  function fillSettings() {
+    $("s-name").value = settings.name || "";
+    $("s-owner").value = settings.owner || "";
+    $("s-phone").value = settings.phone || "";
+    $("s-cur").value = settings.cur || "৳";
+    $("s-addr").value = settings.addr || "";
+    sig = settings.sig || "";
+    sigSize = Number(settings.sigSize) || 18;
+    $("s-sig-size").value = sigSize;
+    $("s-sig-val").textContent = sigSize + " mm";
+    showSig();
+  }
+
+  function showSig() {
+    $("s-sigp").innerHTML = sig
+      ? `<img src="${sig}" alt="Signature preview" style="max-height:75px;max-width:100%;border:1px solid var(--line);padding:6px;background:#fff;filter:grayscale(100%);border-radius:6px">`
+      : "";
+    $("s-sig-ctrl").hidden = !sig;
+    $("s-sigx").hidden = !sig;
+  }
+
+  function trimSignatureCanvas(img) {
+    const tmp = document.createElement("canvas");
+    const scale = Math.min(1, 1000 / img.width, 600 / img.height);
+    tmp.width = Math.max(1, Math.round(img.width * scale));
+    tmp.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = tmp.getContext("2d");
+    ctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+
+    const { data, width, height } = ctx.getImageData(0, 0, tmp.width, tmp.height);
+    let top = height, left = width, right = 0, bottom = 0, found = false;
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const a = data[i + 3];
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        if (a > 20 && lum < 238) {
+          found = true;
+          if (x < left) left = x;
+          if (x > right) right = x;
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+    }
+
+    if (!found) return tmp.toDataURL("image/png");
+
+    const padPx = 4;
+    const sx = Math.max(0, left - padPx);
+    const sy = Math.max(0, top - padPx);
+    const sw = Math.min(width - sx, right - left + 1 + padPx * 2);
+    const sh = Math.min(height - sy, bottom - top + 1 + padPx * 2);
+
+    const outScale = Math.min(1, 800 / sw, 320 / sh);
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(sw * outScale));
+    out.height = Math.max(1, Math.round(sh * outScale));
+    out.getContext("2d").drawImage(tmp, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    return out.toDataURL("image/png");
+  }
+
+  $("s-sigf").onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = async () => {
+      sig = trimSignatureCanvas(img);
+      URL.revokeObjectURL(img.src);
+      showSig();
+      await saveSettingsFromForm();
+    };
+    img.onerror = () => showToast("Could not read that image.");
+    img.src = URL.createObjectURL(f);
+    e.target.value = "";
+  };
+
+  $("s-sig-size").oninput = e => {
+    sigSize = Number(e.target.value) || 18;
+    $("s-sig-val").textContent = sigSize + " mm";
+    settings.sigSize = sigSize;
+    renderSheets();
+  };
+
+  $("s-sig-size").onchange = () => saveSettingsFromForm();
+
+  $("s-sigx").onclick = async () => {
+    sig = "";
+    showSig();
+    await saveSettingsFromForm();
+  };
+
+  async function saveSettingsFromForm() {
+    settings = {
+      name: $("s-name").value.trim(),
+      owner: $("s-owner").value.trim(),
+      phone: $("s-phone").value.trim(),
+      cur: $("s-cur").value.trim() || "৳",
+      addr: $("s-addr").value.trim(),
+      sig,
+      sigSize
+    };
+    try {
+      await store.saveSettings();
+      updateLiveTenantTotal();
+      renderAll();
+      showToast("Details saved.");
+    } catch (err) {
+      showToast("Could not save details.");
+    }
+  }
+
+  $("s-save").onclick = saveSettingsFromForm;
+
+  /* ---------- Tenants ---------- */
+  function updateLiveTenantTotal() {
+    const tot = num($("t-base").value) + num($("t-service").value);
+    $("t-total-preview").textContent = `${cur()} ${fmtNum(tot)}`;
+  }
+  $("t-base").oninput = updateLiveTenantTotal;
+  $("t-service").oninput = updateLiveTenantTotal;
+
+  function renderTenants() {
+    tenants.sort((a, b) => a.name.localeCompare(b.name));
+    $("tlist").innerHTML = tenants.length
+      ? tenants.map(t => `
+          <div class="tenant">
+            <div>
+              <strong>${esc(t.name)}</strong>
+              <small>${esc(t.unit || "")}${t.unit ? " · " : ""}${esc(cur())}${fmtNum(t.baseRent)} + ${esc(cur())}${fmtNum(t.serviceCharge)} = <strong>${esc(cur())}${fmtNum(tenantTotal(t))}</strong></small>
+            </div>
+            <div class="tenant-btns">
+              <button type="button" class="ghost" data-e="${esc(t.id)}">Edit</button>
+              <button type="button" class="ghost" data-d="${esc(t.id)}">Delete</button>
+            </div>
+          </div>`).join("")
+      : `<p class="empty">No tenants yet. Add your first tenant below.</p>`;
+  }
+
+  $("tlist").onclick = async e => {
+    const ed = e.target.dataset.e;
+    const de = e.target.dataset.d;
+    if (ed) {
+      const t = tenants.find(x => x.id === ed);
+      if (!t) return;
+      $("t-id").value = t.id;
+      $("t-name").value = t.name;
+      $("t-unit").value = t.unit || "";
+      $("t-base").value = t.baseRent;
+      $("t-service").value = t.serviceCharge;
+      updateLiveTenantTotal();
+      return;
+    }
+    if (de) {
+      const ok = await askConfirm("Delete this tenant and all their payment history?");
+      if (!ok) return;
+      try {
+        await store.delTenant(de);
+        renderAll();
+        showToast("Tenant deleted.");
+      } catch (err) {
+        showToast("Could not delete tenant.");
+      }
+    }
+  };
+
+  $("t-clear").onclick = () => {
+    $("tform").reset();
+    $("t-id").value = "";
+    $("t-service").value = 0;
+    updateLiveTenantTotal();
+  };
+
+  $("tform").onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await store.saveTenant({
+        id: $("t-id").value || undefined,
+        name: $("t-name").value.trim(),
+        unit: $("t-unit").value.trim(),
+        baseRent: num($("t-base").value),
+        serviceCharge: num($("t-service").value)
+      });
+      $("tform").reset();
+      $("t-id").value = "";
+      $("t-service").value = 0;
+      updateLiveTenantTotal();
+      renderAll();
+      showToast("Tenant saved.");
+    } catch (err) {
+      showToast("Could not save tenant.");
+    }
+  };
+
+  /* ---------- Year & 12 Month Tabs ---------- */
+  function renderTabs() {
+    const ys = new Set([...addedYears, year]);
+    Object.values(pay).forEach(p => { if (p.month) ys.add(Number(p.month.slice(0, 4))); });
+    const list = [...ys].sort((a, b) => a - b);
+
+    $("years").innerHTML = list.map(y =>
+      `<button type="button" class="tab ${y === year ? "on" : ""}" data-y="${y}">${y}</button>`
+    ).join("") + `<button type="button" class="tab" data-y="next" title="Add next year">+ Year</button>`;
+
+    let completedMonths = 0;
+    $("months").innerHTML = MON.map((m, i) => {
+      const mm = pad(i + 1);
+      const n = paidCount(year + "-" + mm);
+      const full = tenants.length > 0 && n === tenants.length;
+      if (full) completedMonths++;
+      return `<button type="button" class="tab ${view === mm ? "on" : ""} ${full ? "done" : ""}" data-m="${mm}">
+        ${m}<small>${n}/${tenants.length}${full ? " ✓" : ""}</small>
+      </button>`;
+    }).join("");
+
+    $("ystatus").textContent = completedMonths === 12
+      ? `${year} Complete (12/12 months)`
+      : `${year}: ${completedMonths}/12 months fully paid`;
+
+    const yall = $("yall");
+    yall.textContent = `View All 12 Months of ${year}`;
+    yall.classList.toggle("on", view === "year");
+  }
+
+  $("years").onclick = e => {
+    const b = e.target.closest("[data-y]");
+    if (!b) return;
+    if (b.dataset.y === "next") {
+      const nextY = Math.max(...[...document.querySelectorAll("#years [data-y]")].map(x => Number(x.dataset.y) || 0)) + 1;
+      addedYears.add(nextY);
+      year = nextY;
+    } else {
+      year = Number(b.dataset.y);
+    }
+    renderTabs();
+    renderView();
+  };
+
+  $("months").onclick = e => {
+    const m = e.target.closest("[data-m]");
+    if (!m) return;
+    view = m.dataset.m;
+    renderTabs();
+    renderView();
+  };
+
+  $("yall").onclick = () => {
+    view = "year";
+    renderTabs();
+    renderView();
+  };
+
+  /* ---------- Monthly & Yearly Views ---------- */
+  function renderView() {
+    if (!tenants.length) {
+      $("view").innerHTML = `<p class="empty">Add your first tenant in the sidebar to start tracking rent and generating receipts.</p>`;
+      return;
+    }
+    if (view === "year") return renderYear();
+
+    const mk = year + "-" + view;
+    const c = cur();
+    const expected = tenants.reduce((s, t) => s + tenantTotal(t), 0);
+    const collected = tenants.reduce((s, t) => {
+      const p = pay[keyOf(t.id, mk)];
+      return s + (p ? payBreakdown(p).total : 0);
+    }, 0);
+    const paidN = paidCount(mk);
+    const unpaidN = tenants.length - paidN;
+    const pct = expected ? Math.min(100, (collected / expected) * 100) : 0;
+
+    const visible = tenants.filter(t => {
+      const isPaid = Boolean(pay[keyOf(t.id, mk)]);
+      if (filter === "paid") return isPaid;
+      if (filter === "unpaid") return !isPaid;
+      return true;
+    });
+
+    const rows = visible.length ? visible.map(t => {
+      const k = keyOf(t.id, mk);
+      const p = pay[k];
+      const sub = esc(t.unit || "");
+      const inSheet = queue.includes(k);
+
+      if (!p) {
+        const d = drafts[k] || { baseRent: t.baseRent, serviceCharge: t.serviceCharge };
+        const tot = num(d.baseRent) + num(d.serviceCharge);
+        return `<div class="trow">
+          <div>
+            <strong>${esc(t.name)}</strong>
+            <small>${sub}${sub ? " · " : ""}Monthly rent ${esc(c)}${fmtNum(tenantTotal(t))}</small>
+          </div>
+          <div class="tr">
+            <span class="badge unpaid">Unpaid</span>
+            <div class="chg-box">
+              <div class="chg-field">
+                <span>Base rent</span>
+                <input type="number" min="0" step="any" id="b-${esc(t.id)}" data-chg="${esc(k)}" data-tid="${esc(t.id)}" value="${d.baseRent}">
+              </div>
+              <div class="chg-field">
+                <span>Service</span>
+                <input type="number" min="0" step="any" id="s-${esc(t.id)}" data-chg="${esc(k)}" data-tid="${esc(t.id)}" value="${d.serviceCharge}">
+              </div>
+              <span class="chg-total" id="tot-${esc(t.id)}">= ${esc(c)}${fmtNum(tot)}</span>
+            </div>
+            <button type="button" data-pay="${esc(t.id)}">Mark paid</button>
+            <button type="button" class="ghost" data-rc="${esc(k)}">${inSheet ? "In sheet ✓" : "Receipt"}</button>
+            <button type="button" class="ghost" data-pdf="${esc(k)}">PDF</button>
+          </div>
+        </div>`;
+      }
+
+      const br = payBreakdown(p);
+      return `<div class="trow">
+        <div>
+          <strong>${esc(t.name)}</strong>
+          <small>${sub}${sub ? " · " : ""}Paid ${esc(c)}${fmtNum(br.baseRent)} + ${esc(c)}${fmtNum(br.serviceCharge)} = <strong>${esc(c)}${fmtNum(br.total)}</strong> on ${fmtDate(p.date)}</small>
+        </div>
+        <div class="tr">
+          <span class="badge">Paid</span>
+          <button type="button" class="ghost" data-rc="${esc(k)}">${inSheet ? "In sheet ✓" : "Receipt"}</button>
+          <button type="button" class="ghost" data-pdf="${esc(k)}">PDF</button>
+          <button type="button" class="ghost" data-unpay="${esc(k)}">Undo</button>
+        </div>
+      </div>`;
+    }).join("") : `<p class="empty" style="padding:12px 0">No tenants match this filter.</p>`;
+
+    $("view").innerHTML = `
+      <div class="sum">
+        <div><b>${esc(c)}${fmtNum(collected)}</b> <span style="color:var(--mute)">of ${esc(c)}${fmtNum(expected)} collected (${fmtMonth(mk)})</span></div>
+        <div><strong>${paidN}</strong> paid · <strong>${unpaidN}</strong> unpaid</div>
+      </div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="mtools">
+        <div class="mtools-left">
+          <label>Date<input type="date" id="m-date" value="${payDate}"></label>
+          <label class="chk"><input type="checkbox" id="m-auto" ${autoRc ? "checked" : ""}>Auto-add receipt on paid</label>
+        </div>
+        <div class="mtools-right">
+          <button type="button" class="ghost" data-addall>Add all to sheet</button>
+          <button type="button" class="ghost" data-addunpaid>Add unpaid</button>
+          <button type="button" class="ghost" data-addpaid>Add paid</button>
+        </div>
+      </div>
+      <div class="filters">
+        <button type="button" class="pill ${filter === "all" ? "on" : ""}" data-flt="all">All (${tenants.length})</button>
+        <button type="button" class="pill ${filter === "unpaid" ? "on" : ""}" data-flt="unpaid">Unpaid (${unpaidN})</button>
+        <button type="button" class="pill ${filter === "paid" ? "on" : ""}" data-flt="paid">Paid (${paidN})</button>
+      </div>
+      ${rows}`;
+  }
+
+  function renderYear() {
+    const c = cur();
+    const mks = MON.map((_, i) => year + "-" + pad(i + 1));
+    const rows = tenants.map(t => {
+      let tot = 0;
+      const cells = mks.map(mk => {
+        const p = pay[keyOf(t.id, mk)];
+        if (p) {
+          const val = payBreakdown(p).total;
+          tot += val;
+          return `<td class="ok">${fmtNum(val)}</td>`;
+        }
+        return `<td class="no">–</td>`;
+      }).join("");
+      return `<tr><td>${esc(t.name)}${t.unit ? `<small>${esc(t.unit)}</small>` : ""}</td>${cells}<td class="ok">${fmtNum(tot)}</td></tr>`;
+    }).join("");
+
+    const tots = mks.map(mk => tenants.reduce((s, t) => {
+      const p = pay[keyOf(t.id, mk)];
+      return s + (p ? payBreakdown(p).total : 0);
+    }, 0));
+
+    $("view").innerHTML = `
+      <div class="sum">
+        <div><b>${esc(c)}${fmtNum(tots.reduce((a, b) => a + b, 0))}</b> <span style="color:var(--mute)">total collected across all 12 months of ${year}</span></div>
+      </div>
+      <div class="scroll" style="margin-top:12px">
+        <table class="mx">
+          <thead>
+            <tr>
+              <th>Tenant</th>
+              ${MON.map((m, i) => `<th><button type="button" class="lnk" data-go="${pad(i + 1)}">${m}</button></th>`).join("")}
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr>
+              <td>All tenants</td>
+              ${tots.map(v => `<td>${v ? fmtNum(v) : "–"}</td>`).join("")}
+              <td>${fmtNum(tots.reduce((a, b) => a + b, 0))}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+  }
+
+  $("view").oninput = e => {
+    const k = e.target.dataset.chg;
+    const tid = e.target.dataset.tid;
+    if (!k || !tid) return;
+    const bVal = num($("b-" + tid)?.value);
+    const sVal = num($("s-" + tid)?.value);
+    const totEl = $("tot-" + tid);
+    if (totEl) totEl.textContent = `= ${cur()}${fmtNum(bVal + sVal)}`;
+    store.saveDraft(k, { baseRent: bVal, serviceCharge: sVal });
+    if (queue.includes(k)) renderSheets();
+  };
+
+  $("view").onchange = e => {
+    if (e.target.id === "m-date") {
+      payDate = e.target.value || payDate;
+      renderSheets();
+    }
+    if (e.target.id === "m-auto") autoRc = e.target.checked;
+  };
+
+  $("view").onclick = async e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const mk = year + "-" + view;
+    const d = b.dataset;
+
+    if (d.flt) {
+      filter = d.flt;
+      return renderView();
+    }
+    if (d.go) {
+      view = d.go;
+      renderTabs();
+      return renderView();
+    }
+    if (d.pay) {
+      const baseRent = num($("b-" + d.pay)?.value);
+      const serviceCharge = num($("s-" + d.pay)?.value);
+      const amount = baseRent + serviceCharge;
+      const seq = Math.max(0, ...Object.values(pay).filter(p => p.month === mk).map(p => parseInt((p.no || "").split("-")[1]) || 0)) + 1;
+      const k = keyOf(d.pay, mk);
+      try {
+        await store.savePay(k, {
+          tid: d.pay,
+          month: mk,
+          baseRent,
+          serviceCharge,
+          amount,
+          date: $("m-date")?.value || payDate,
+          no: mk.replace("-", "") + "-" + pad(seq)
+        });
+        if (autoRc && !queue.includes(k)) queue.push(k);
+        renderAll();
+        showToast("Marked as paid.");
+      } catch (err) {
+        showToast("Could not save payment.");
+      }
+      return;
+    }
+    if (d.unpay) {
+      const ok = await askConfirm("Undo this payment?");
+      if (!ok) return;
+      try {
+        await store.delPay(d.unpay);
+        renderAll();
+        showToast("Payment undone.");
+      } catch (err) {
+        showToast("Could not undo payment.");
+      }
+      return;
+    }
+    if (d.rc) {
+      const { tid } = parseKey(d.rc);
+      if (!pay[d.rc] && $("b-" + tid) && $("s-" + tid)) {
+        store.saveDraft(d.rc, {
+          baseRent: num($("b-" + tid).value),
+          serviceCharge: num($("s-" + tid).value)
+        });
+      }
+      queue = queue.includes(d.rc) ? queue.filter(x => x !== d.rc) : [...queue, d.rc];
+      renderAll();
+      return;
+    }
+    if (d.pdf) {
+      const { tid } = parseKey(d.pdf);
+      if (!pay[d.pdf] && $("b-" + tid) && $("s-" + tid)) {
+        store.saveDraft(d.pdf, {
+          baseRent: num($("b-" + tid).value),
+          serviceCharge: num($("s-" + tid).value)
+        });
+      }
+      await downloadReceiptPdf(d.pdf, b);
+      return;
+    }
+    if (d.addpaid !== undefined) {
+      let added = 0;
+      tenants.forEach(t => {
+        const k = keyOf(t.id, mk);
+        if (pay[k] && !queue.includes(k)) {
+          queue.push(k);
+          added++;
+        }
+      });
+      renderAll();
+      showToast(added ? `Added ${added} paid receipt${added === 1 ? "" : "s"} to sheet.` : "All paid receipts are already in the sheet.");
+      return;
+    }
+    if (d.addunpaid !== undefined) {
+      let added = 0;
+      tenants.forEach(t => {
+        const k = keyOf(t.id, mk);
+        if (!pay[k]) {
+          if ($("b-" + t.id) && $("s-" + t.id)) {
+            store.saveDraft(k, {
+              baseRent: num($("b-" + t.id).value),
+              serviceCharge: num($("s-" + t.id).value)
+            });
+          }
+          if (!queue.includes(k)) {
+            queue.push(k);
+            added++;
+          }
+        }
+      });
+      renderAll();
+      showToast(added ? `Added ${added} unpaid receipt${added === 1 ? "" : "s"} to sheet.` : "All unpaid receipts are already in the sheet.");
+      return;
+    }
+    if (d.addall !== undefined) {
+      let added = 0;
+      tenants.forEach(t => {
+        const k = keyOf(t.id, mk);
+        if (!pay[k] && $("b-" + t.id) && $("s-" + t.id)) {
+          store.saveDraft(k, {
+            baseRent: num($("b-" + t.id).value),
+            serviceCharge: num($("s-" + t.id).value)
+          });
+        }
+        if (!queue.includes(k)) {
+          queue.push(k);
+          added++;
+        }
+      });
+      renderAll();
+      showToast(added ? `Added ${added} receipt${added === 1 ? "" : "s"} to sheet.` : "All receipts for this month are already in the sheet.");
+    }
+  };
+
+  /* ---------- Classic Ledger Receipt Rendering ---------- */
+  function getReceiptData(k) {
+    const { tid, mk } = parseKey(k);
+    const t = tenants.find(x => x.id === tid);
+    if (!t || !mk) return null;
+
+    const p = pay[k];
+    if (p) {
+      const br = payBreakdown(p);
+      return {
+        tenant: t,
+        month: p.month || mk,
+        date: p.date || payDate,
+        no: p.no || (mk.replace("-", "") + "-" + pad(tenants.indexOf(t) + 1)),
+        baseRent: br.baseRent,
+        serviceCharge: br.serviceCharge,
+        total: br.total
+      };
+    }
+
+    const d = drafts[k] || { baseRent: t.baseRent, serviceCharge: t.serviceCharge };
+    const bVal = num(d.baseRent);
+    const sVal = num(d.serviceCharge);
+    return {
+      tenant: t,
+      month: mk,
+      date: payDate,
+      no: mk.replace("-", "") + "-" + pad(tenants.indexOf(t) + 1),
+      baseRent: bVal,
+      serviceCharge: sVal,
+      total: bVal + sVal
+    };
+  }
+
+  function receiptInnerHtml(data) {
+    const c = cur();
+    const h = Number(settings.sigSize) || 18;
+    return `<div class="rc" style="--sig-h:${h}mm"><div class="rc-inner">
+      <div class="top">
+        <div class="b">${esc(settings.name || "Building Name")}</div>
+        <div class="meta-box">
+          <div><span>No.</span><b>${esc(data.no)}</b></div>
+          <div><span>Date</span><b>${esc(fmtDate(data.date))}</b></div>
+        </div>
+      </div>
+
+      <div class="title-block">
+        <h3>Rent Receipt</h3>
+        <div class="own">
+          Landlord: <b>${esc(settings.owner || "—")}</b>${settings.phone ? `<br>Phone no.: <b>${esc(settings.phone)}</b>` : ""}
+        </div>
+      </div>
+
+      <div class="ledger-lines">
+        <div class="lrow"><span>Received from</span><b>${esc(data.tenant.name)}</b></div>
+        ${data.tenant.unit ? `<div class="lrow"><span>Flat / unit</span><b>${esc(data.tenant.unit)}</b></div>` : ""}
+        <div class="lrow"><span>For the month of</span><b>${esc(fmtMonth(data.month))}</b></div>
+      </div>
+
+      <table class="charges">
+        <thead><tr><th>Particulars</th><th>Amount</th></tr></thead>
+        <tbody>
+          <tr><td>Base Rent</td><td>${esc(c)} ${fmtNum(data.baseRent)}</td></tr>
+          <tr><td>Service Charge</td><td>${esc(c)} ${fmtNum(data.serviceCharge)}</td></tr>
+          <tr class="total-row"><td>To be paid</td><td>${esc(c)} ${fmtNum(data.total)}</td></tr>
+        </tbody>
+      </table>
+
+      <div class="words"><b>In words:</b> ${esc(words(data.total))} only</div>
+
+      <div class="sig">
+        <div class="sg">
+          <div class="sg-box">
+            ${settings.sig ? `<img src="${settings.sig}" alt="Signature">` : `<div class="sg-empty"></div>`}
+          </div>
+          <div class="ln"><b>${esc(settings.owner || "Landlord")}</b>Landlord’s signature</div>
+        </div>
+      </div>
+
+      ${settings.addr ? `<div class="foot-addr">${esc(settings.addr)}</div>` : ""}
+    </div></div>`;
+  }
+
+  function receiptSlot(k, i) {
+    const data = getReceiptData(k);
+    if (!data) return "";
+    return `<div class="slot">
+      <div class="slot-tools">
+        <button type="button" class="slot-btn" data-pdf="${esc(k)}" title="Download individual A6 PDF">PDF</button>
+        <button type="button" class="slot-btn" data-rm="${i}" title="Remove from sheet">×</button>
+      </div>
+      ${receiptInnerHtml(data)}
+    </div>`;
+  }
+
+  function renderSheets() {
+    queue = queue.filter(k => Boolean(getReceiptData(k)));
+    let html = "";
+    for (let p = 0; p < queue.length; p += 4) {
+      html += `<div class="sheet">` + queue.slice(p, p + 4).map((k, j) => receiptSlot(k, p + j)).join("") + `</div>`;
+    }
+    $("sheets").innerHTML = html || `<p class="empty">Receipts you add will appear here, four per A4 page.</p>`;
+    const pg = Math.ceil(queue.length / 4);
+    $("count").textContent = `${queue.length} receipt${queue.length === 1 ? "" : "s"} · ${pg} page${pg === 1 ? "" : "s"}`;
+  }
+
+  /* ---------- Individual A6 PDF Download ---------- */
+  async function downloadReceiptPdf(k, btn) {
+    const data = getReceiptData(k);
+    if (!data) return;
+
+    const origText = btn ? btn.textContent : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "...";
+    }
+
+    const safeName = data.tenant.name.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "Tenant";
+    const [yy, mm] = data.month.split("-");
+    const monLbl = MON[Number(mm) - 1] || mm;
+    const filename = `Rent_Receipt_${safeName}_${monLbl}_${yy}.pdf`;
+
+    try {
+      await Promise.all([
+        loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
+        loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+      ]);
+
+      const host = document.createElement("div");
+      host.style.cssText = "position:fixed;left:-9999px;top:0;width:105mm;height:148.5mm;padding:5.5mm;background:#fff;box-sizing:border-box;z-index:-1;";
+      host.innerHTML = receiptInnerHtml(data);
+      document.body.appendChild(host);
+
+      const canvas = await window.html2canvas(host, {
+        scale: 3,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+        logging: false
+      });
+      document.body.removeChild(host);
+
+      const imgData = canvas.toDataURL("image/png");
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a6" });
+      pdf.addImage(imgData, "PNG", 0, 0, 105, 148.5, undefined, "FAST");
+      pdf.save(filename);
+      showToast("Downloaded " + filename);
+    } catch (err) {
+      // Offline fallback: open standalone A6 print window
+      const w = window.open("", "_blank", "width=460,height=640");
+      if (w) {
+        const css = document.querySelector("style").textContent;
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(filename)}</title>
+          <style>${css}
+            @page{size:A6;margin:0}
+            body{margin:0;background:#fff;display:flex;justify-content:center}
+            .a6-only{width:105mm;height:148.5mm;padding:5.5mm;background:#fff;box-sizing:border-box}
+          </style></head>
+          <body><div class="a6-only">${receiptInnerHtml(data)}</div>
+          <script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.close();
+      } else {
+        showToast("Could not generate PDF. Allow pop-ups or check internet.");
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+  }
+
+  /* ---------- Sheet Controls ---------- */
+  $("clear").onclick = () => {
+    queue = [];
+    renderAll();
+    showToast("Print sheet cleared.");
+  };
+
+  $("print").onclick = () => {
+    if (!queue.length) {
+      showToast("Add at least one receipt to the sheet first.");
+      return;
+    }
+    window.print();
+  };
+
+  $("sheets").onclick = async e => {
+    const rm = e.target.closest("[data-rm]");
+    if (rm) {
+      queue.splice(Number(rm.dataset.rm), 1);
+      renderAll();
+      return;
+    }
+    const pdfBtn = e.target.closest("[data-pdf]");
+    if (pdfBtn) {
+      await downloadReceiptPdf(pdfBtn.dataset.pdf, pdfBtn);
+    }
+  };
+
+  function renderAll() {
+    renderTenants();
+    renderTabs();
+    renderView();
+    renderSheets();
+  }
+
+  /* ---------- Firebase Auth Boot (Google Sign-In Only) ---------- */
+  function openFbModal() {
+    const cfg = activeConfig || {};
+    $("fb-paste").value = "";
+    $("fb-api").value = cfg.apiKey || "";
+    $("fb-auth").value = cfg.authDomain || "";
+    $("fb-proj").value = cfg.projectId || "";
+    $("fb-app").value = cfg.appId || "";
+    $("fb-err").textContent = "";
+    $("fb-clear").hidden = !safeGet(FB_CONFIG_KEY);
+    $("fb-modal").hidden = false;
+  }
+
+  $("fb-paste").oninput = e => {
+    const parsed = parseFirebaseSnippet(e.target.value);
+    if (parsed.apiKey) $("fb-api").value = parsed.apiKey;
+    if (parsed.authDomain) $("fb-auth").value = parsed.authDomain;
+    if (parsed.projectId) $("fb-proj").value = parsed.projectId;
+    if (parsed.appId) $("fb-app").value = parsed.appId;
+  };
+
+  $("fb-cancel").onclick = () => { $("fb-modal").hidden = true; };
+
+  $("fb-clear").onclick = () => {
+    safeRemove(FB_CONFIG_KEY);
+    activeConfig = resolveFirebaseConfig();
+    $("fb-modal").hidden = true;
+    showToast("Saved Firebase config removed.");
+    if (fbBooted) window.location.reload();
+  };
+
+  $("fb-save").onclick = () => {
+    const cfg = {
+      apiKey: $("fb-api").value.trim(),
+      authDomain: $("fb-auth").value.trim(),
+      projectId: $("fb-proj").value.trim(),
+      appId: $("fb-app").value.trim()
+    };
+    if (!isValidConfig(cfg)) {
+      $("fb-err").textContent = "Please fill in all 4 Firebase fields (API Key, Project ID, Auth Domain, and App ID).";
+      return;
+    }
+    safeSet(FB_CONFIG_KEY, JSON.stringify(cfg));
+    activeConfig = cfg;
+    $("fb-modal").hidden = true;
+    if (fbBooted) {
+      window.location.reload();
+      return;
+    }
+    bootFirebase(true);
+  };
+
+  $("edit-fb-cfg").onclick = () => { openFbModal(); };
+
+  async function triggerGoogleSignIn() {
+    $("lerr").textContent = "";
+    if (!activeConfig) {
+      openFbModal();
+      return;
+    }
+    if (!fbBooted) {
+      await bootFirebase(true);
+      return;
+    }
+    try {
+      await fbAuth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider());
+    } catch (err) {
+      if (err.code === "auth/unauthorized-domain") {
+        $("lerr").textContent = "This domain is not authorized. Add it in Firebase Console → Authentication → Settings → Authorized domains.";
+      } else if (err.code === "auth/popup-blocked") {
+        $("lerr").textContent = "Sign-in popup was blocked by your browser. Please allow pop-ups for this site and try again.";
+      } else {
+        $("lerr").textContent = err.message || "Google sign-in failed.";
+      }
+    }
+  }
+
+  $("gbtn").onclick = triggerGoogleSignIn;
+
+  async function bootFirebase(autoSignIn = false) {
+    $("app").hidden = true;
+    $("login").hidden = false;
+    $("lerr").textContent = "";
+
+    if (!activeConfig) return;
+
+    if (!fbBooted) {
+      try {
+        await loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+        await Promise.all([
+          loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"),
+          loadScript("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js")
+        ]);
+
+        if (!window.firebase.apps.length) {
+          window.firebase.initializeApp(activeConfig);
+        }
+        fbAuth = window.firebase.auth();
+        db = window.firebase.firestore();
+        fbBooted = true;
+
+        $("sign-out").onclick = () => {
+          queue = [];
+          fbAuth.signOut();
+        };
+
+        fbAuth.onAuthStateChanged(async user => {
+          if (!user) {
+            uid = null;
+            tenants = [];
+            settings = {};
+            pay = {};
+            drafts = {};
+            queue = [];
+            $("app").hidden = true;
+            $("login").hidden = false;
+            setSyncStatus("");
+            return;
+          }
+
+          uid = user.uid;
+          $("who").textContent = user.displayName || user.email;
+          $("login").hidden = true;
+          $("app").hidden = false;
+
+          try {
+            await store.load();
+            fillSettings();
+            updateLiveTenantTotal();
+            renderAll();
+          } catch (err) {
+            setSyncStatus("Sync error");
+            showToast("Could not load cloud data. Check your Firestore rules.");
+          }
+        });
+      } catch (err) {
+        $("lerr").textContent = "Could not load Firebase SDK. Check your internet connection.";
+        return;
+      }
+    }
+
+    if (autoSignIn && fbAuth && !fbAuth.currentUser) {
+      await triggerGoogleSignIn();
+    }
+  }
+
+  activeConfig = resolveFirebaseConfig();
+  if (activeConfig) {
+    bootFirebase(false);
+  }
+})();
+</script>
+</body>
+</html>
