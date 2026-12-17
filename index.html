@@ -435,9 +435,6 @@
     Sign in with Google
   </button>
   <p class="note" id="lerr"></p>
-  <div class="login-links">
-    <button type="button" class="lnk" id="edit-fb-cfg">Configure Firebase</button>
-  </div>
 </div>
 
 <!-- Main Application (Shown only after Google Sign-In) -->
@@ -596,14 +593,16 @@
 <script>
 (() => {
   /* =========================================================
-     1. Paste your Firebase web config here to connect Google
-        Sign-In & Firestore storage under each user's ID.
+     1. Firebase web config for Google Sign-In & Firestore
      ========================================================= */
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyAEteH-XD7sYUXH3-9ZBiHoCbi1Qu3o75E",
+    authDomain: "shoot-ledger-120f7.firebaseapp.com",
+    projectId: "shoot-ledger-120f7",
+    storageBucket: "shoot-ledger-120f7.firebasestorage.app",
+    messagingSenderId: "964147303152",
+    appId: "1:964147303152:web:53e8c78ce403c6c83ea835",
+    measurementId: "G-68BB269MSF"
   };
 
   const $ = id => document.getElementById(id);
@@ -1683,8 +1682,6 @@
     }
     bootFirebase(true);
   };
-
-  $("edit-fb-cfg").onclick = () => { openFbModal(); };
 
   async function triggerGoogleSignIn() {
     $("lerr").textContent = "";
